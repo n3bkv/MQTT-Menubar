@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>MQTTMenubar</string>
+    <key>CFBundleName</key><string>MQTT Menubar</string>
+    <key>CFBundleDisplayName</key><string>MQTT Menubar</string>
+    <key>CFBundleIdentifier</key><string>io.github.n3bkv.mqttmenubar</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleShortVersionString</key><string>1.2.0</string>
+    <key>CFBundleVersion</key><string>120</string>
+    <key>LSMinimumSystemVersion</key><string>12.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>MQTT Menubar connects to your MQTT brokers to display selected sensor readings and charts.</string>
+</dict>
+</plist>

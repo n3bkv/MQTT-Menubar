@@ -1,0 +1,859 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MQTT Menubar</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101923;--panel:#192734;--edge:#2c3c4b;--ink:#f2f7fc;--dim:#a5bacb;--sub:#8ba5b8;--mint:#65e5c5;--blue:#82cbff;--warn:#ffbf76;--bad:#ff918a}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+main{position:relative;height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse 90% 36% at 0 0,#1a3743,transparent),var(--bg);overflow:hidden}
+header,footer,.row,.left,.control,.symbol,.tag,.tabs,.actions,.logo,.check,.num,.bubble{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header,footer{flex:none}
+header{padding:17px 16px 16px;border-bottom:1px solid #ffffff0e}
+footer{padding:12px 16px;border-top:1px solid var(--edge);background:#14212e}
+section{flex:1;min-height:0;overflow:auto;padding:16px;scrollbar-width:thin;scrollbar-color:#385264 transparent}
+section::-webkit-scrollbar{width:4px}section::-webkit-scrollbar-thumb{background:#385264;border-radius:4px}
+h1,h2,h3,p{margin:0} h1{font-size:20px;letter-spacing:-.6px;font-weight:650}h2{font-size:17px;letter-spacing:-.4px;font-weight:640}h3{font-size:13px;font-weight:600}
+p,.hint{font-size:12px;line-height:1.48;color:var(--dim)}
+small{font-size:11px;color:var(--dim)}
+em{font-style:normal;color:var(--mint)}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.grow{flex:1;min-width:0}
+.left{min-width:0}
+.row>*+*,.left>*+*,.actions>*+*,header>*+*,footer>*+*{margin-left:9px}
+.actions{flex:none}
+svg{display:block;flex:none}
+.logo,.symbol,.control,.tag,.num,.bubble{justify-content:center;flex-shrink:0}
+.logo{height:40px;width:40px;background:linear-gradient(140deg,#295357,#1d3543);color:var(--mint);border:1px solid #3c6269;border-radius:13px}
+#connection{font-size:11.5px;color:var(--dim);margin-top:4px}
+.dot{display:inline-block;border-radius:50%;background:currentColor;width:6px;height:6px;vertical-align:1px;margin-right:5px}
+button,input,select{font:inherit;color:inherit}
+button{border:none;cursor:pointer;background:none;padding:0;font-weight:550}
+button:not(:disabled):hover{filter:brightness(1.16)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.symbol,.control{border-radius:9px;background:#253847;min-height:34px;color:#dcebf6}
+.symbol{width:34px}
+.control{padding:0 12px;font-size:12.5px;font-weight:600}
+.control svg{margin-right:6px}
+.primary{background:var(--mint);color:#0b2c2b}
+.ghost{background:none;color:var(--dim);padding:0 4px}
+.link{color:var(--blue);font-size:12px}
+.red{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--mint)}
+.bold{font-weight:600}
+.tabs{background:#0b131d;border:1px solid #243545;border-radius:9px;padding:3px}
+.tabs button{height:25px;min-width:37px;border-radius:6px;color:var(--dim);font-size:12px}
+.tabs .active{background:#2d4658;color:white}
+.top{margin-bottom:15px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile,.box,.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;overflow:hidden;min-width:0}
+.tile{position:relative;height:151px;padding:13px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;font-weight:400;width:100%;background:linear-gradient(150deg,#1c2d3c,#172431)}
+.tile .row{width:100%}
+.tile.wide{grid-column:1/-1}
+.tile:hover{border-color:var(--color)}
+.tile .cut{max-width:100%}
+.tile .tileLabel{font-size:13px;font-weight:550;color:#d7e5f2}
+.tile .mark{width:8px;height:8px;background:var(--color);border-radius:3px;flex-shrink:0}
+.tile .pin{color:#a4bbcd}
+.reading{font-size:27px;letter-spacing:-.8px;font-weight:600;line-height:1.24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.reading span{font-size:16px;color:var(--dim);font-weight:450;letter-spacing:0;margin-left:4px}
+.reading.long{font-size:20px}
+.spark{height:43px;width:100%}
+.spark svg,#plot svg{width:100%;height:100%}
+.tile small{font-size:11px}
+.tile .status{font-size:11px}
+.tile .event{display:flex;align-items:center;color:var(--sub);font-size:11px;height:100%}
+.tile .event svg{width:14px;height:14px;margin-right:5px}
+.box,.panel{padding:14px}
+.box+.box,.panel+.panel,.space{margin-top:12px}
+.panel{background:#142230}
+.note{border:1px solid #765836;background:#342b21;color:#ffd094;line-height:1.42;font-size:12px;padding:10px 12px;border-radius:10px;overflow-wrap:anywhere;margin-bottom:13px}
+.tag,.num{padding:0 7px;height:23px;border-radius:7px;background:#273e50;font-size:11px;color:#c9dfef;font-weight:600}
+.num{min-width:24px;color:var(--mint);background:#203e43}
+.empty{text-align:center;padding:38px 16px;border:1px dashed #365064;border-radius:15px;background:#172532}
+.empty h2{margin:15px 0 7px}.empty p{margin:0 auto 18px;max-width:276px}
+.empty .control,.empty .logo{margin:auto}.empty .link{margin-top:17px}
+.cap{font-size:10.5px;font-weight:650;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+#plot{position:relative;width:100%;height:188px;margin:18px 0 14px}
+.plotEmpty{display:flex;align-items:center;justify-content:center;color:var(--dim);text-align:center;height:100%;font-size:12px;line-height:1.5}
+#tip{position:absolute;top:8px;pointer-events:none;background:#0d1722fa;border:1px solid #456376;border-radius:8px;line-height:1.4;padding:7px 10px;font-size:11px;max-width:80%;overflow-wrap:anywhere}
+#hair{position:absolute;top:6px;bottom:24px;width:1px;background:#c3dce578;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--edge);padding-top:12px}
+.stats>div{min-width:0}.stats b{display:block;font-size:15px;margin-top:5px}
+.line,.entry{padding:11px 0;border-bottom:1px solid var(--edge);font-size:12px;min-width:0}
+.line:last-child,.entry:last-child{border-bottom:0}
+.entry{width:100%;text-align:left;min-height:48px}
+.entry:hover{background:#ffffff04}
+.entry .cut,.line .cut{display:block}
+.entry small{display:block;margin-top:4px;font-weight:400}
+.line span{color:var(--dim);flex:none}
+.line b{text-align:right;overflow-wrap:anywhere;font-weight:500}
+.break{overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+input:not([type=checkbox]),select{background:#0e1a26;border-radius:8px;padding:9px 10px;border:1px solid #354e63;color:var(--ink);width:100%;font-size:13px;min-height:35px;min-width:0}
+label.field{display:block;font-size:12px;color:#c5d9e8;min-width:0;flex:1}
+.field input,.field select{display:block;margin-top:6px}
+.check{color:#d7e7f3;font-size:12px;cursor:pointer}
+input[type=checkbox]{margin:0 7px 0 0;width:15px;height:15px;accent-color:var(--mint)}
+#menuSample,#mockBar{text-align:center;white-space:pre;overflow-x:auto;font-size:13px;font-weight:550}
+#menuSample{border-radius:8px;background:#0d1925;padding:11px 6px;margin:11px 0}
+#layoutList .symbol{width:27px;min-height:28px}
+#layoutList .actions>*+*{margin-left:5px}
+#layoutList .chosen{background:#1a4846;color:var(--mint)}
+#colors{display:flex;margin-top:8px}
+.swatch{width:24px;height:24px;border-radius:50%;border:3px solid var(--panel);margin-right:9px}
+.swatch.on{outline:1px solid #d7eaf7}
+#toast{position:absolute;bottom:64px;left:14px;right:14px;border:1px solid #526e81;background:#264156;color:white;padding:12px;line-height:1.45;border-radius:9px;text-align:center;box-shadow:0 4px 15px #0005;pointer-events:none;z-index:4}
+.preview{display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 15% 10%,#204857,transparent 60%),linear-gradient(130deg,#182c3d,#09121d 80%);padding:12px}
+.preview main,#mock{width:min(432px,100%);box-shadow:0 20px 65px #0005;border:1px solid #425968;border-radius:17px}
+.preview main{max-height:724px;min-height:0;margin:10px 0}
+#mock{padding:9px 12px;background:#132431;border-radius:11px;flex:none}
+#mockBar{color:#f6fbff;max-width:100%}
+#demoFooter{flex:none;color:var(--dim);font-size:12px}
+#demoFooter button{margin-left:14px}
+@media(max-width:380px){header,footer,section{padding:12px}h1{font-size:17px}.tile{padding:10px}.tabs button{min-width:31px}.reading{font-size:23px}.control{padding:0 8px;font-size:12px}.tile .tileLabel{font-size:12px}}
+.serverTabs{margin-bottom:12px}.serverTabs button{flex:1;height:46px;font-weight:600;min-width:0}
+.serverTabs small{display:block;margin-top:3px;font-size:10.5px;font-weight:500}
+.sourceTag.C{background:#493b27;color:#ffcd88}.sourceTag.D{background:#392f56;color:#d1bcff}
+.sourceTag{display:inline-block;font-weight:700;font-size:10px;padding:2px 5px;border-radius:5px;margin-right:6px;background:#1b4544;color:#7fe4ce}.sourceTag.B{background:#243e5a;color:#98d6ff}.line span{max-width:52%;overflow-wrap:anywhere}
+</style></head><body>
+<div class="row" id="mock" hidden><span class="cap">Preview</span><div id="mockBar"></div></div>
+<main>
+<header>
+<div class="logo" id="logo"></div>
+<div class="grow"><h1 id="site" class="cut">MQTT Menubar</h1><div class="cut" id="connection"></div></div>
+<div class="actions"><button class="symbol" id="diagnose" title="Diagnostics" aria-label="Diagnostics"></button><button class="symbol" id="gear" title="MQTT settings" aria-label="MQTT settings"></button></div>
+</header>
+<section id="content"></section><footer id="foot"></footer><div id="toast" hidden role="status"></div>
+</main>
+<div id="demoFooter" hidden>Offline sample data<button class="link" id="resetDemo">Reset preview</button></div>
+<script>"use strict";
+// Shared by the native JavaScriptCore model and the offline demo.
+const BROKER_IDS=Object.freeze(["A","B","C","D"]);
+var profileOrder;
+var WEEK=604800000, historyDirty=false, config, records, catalogs, skippedBySource;
+function clearData() {
+  profileOrder=new Map();
+  config={items:[],labels:true,icon:true}; records=new Map(); historyDirty=false; forgetDiscovery();
+}
+function forgetDiscovery(source){
+  if(!source){
+    catalogs={};skippedBySource={};
+    for(const id of BROKER_IDS){catalogs[id]=new Map();skippedBySource[id]=0;}
+  }
+  else {catalogs[source].clear();skippedBySource[source]=0;}
+}
+clearData();
+function sourceOf(r){return r.source||"A";}
+function keyOf(r){return JSON.stringify([sourceOf(r),r.topic,r.path]);}
+function server(net,source){return net.servers?net.servers[source]:net;}
+function connections(net){return net.servers?BROKER_IDS.map(id=>net.servers[id]).filter(n=>n&&n.enabled!==false):[net];}
+function topics(source="A"){return Array.from(new Set(config.items.filter(x=>sourceOf(x)===source).map(x=>x.topic)));}
+function tidy(t,len){return String(t).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,len);}
+function validTopic(t){return typeof t==="string"&&t.length>0&&t.length<=512&&!/[+#\x00-\x1f\x7f]/.test(t);}
+function validPath(p){return typeof p==="string"&&p.length<=512&&(!p||p[0]==="/")&&!/~(?![01])/.test(p);}
+function autoName(t,p){
+  let s=(p||t).split("/").filter(Boolean).pop()||"Reading";
+  return tidy(s.replace(/~1/g,"/").replace(/~0/g,"~").replace(/[_-]+/g," ").replace(/^./,c=>c.toUpperCase()),32)||"Reading";
+}
+function validate(c) {
+  if(!c || !Array.isArray(c.items)||c.items.length>12) return "Choose up to 12 dashboard readings.";
+  if(c.items.filter(x=>x&&x.pin).length>4) return "Unpin a reading first. The menu bar holds four.";
+  let ids=new Set();
+  for(let x of c.items) {
+    if(!x||!validTopic(x.topic))return "Enter an exact topic without + or # (up to 512 characters).";
+    if(x.source!==undefined && !BROKER_IDS.includes(x.source))return "Choose an MQTT server from A to D.";
+    if(!validPath(x.path))return "Use a JSON path such as /weather/temp or leave it blank.";
+    if(ids.has(keyOf(x)))return "That broker, topic and field are already on the dashboard.";
+    ids.add(keyOf(x));
+    if(!["label","unit","short"].every(k=>typeof x[k]==="string"))return "Check the reading labels.";
+    if(!Number.isInteger(x.precision)||x.precision< -1||x.precision>6)return "Choose a decimal precision.";
+  }
+  return "";
+}
+function configure(c,positions=null) {
+  let err=validate(c); if(err)return err;
+  let next=new Map(),seed=[];
+  let items=c.items.map((x,i)=>{
+    let id=keyOf(x);
+    if(!records.has(id)&&catalogs[sourceOf(x)].has(x.topic))seed.push(id);
+    next.set(id,records.get(id)||{at:0,value:null,retained:false,points:[],events:[],issue:""});
+    return {source:sourceOf(x),topic:x.topic,path:x.path,label:tidy(x.label,32)||autoName(x.topic,x.path),
+      short:tidy(x.short,8),unit:tidy(x.unit,10),precision:x.precision,pin:!!x.pin,wide:!!x.wide,
+      color:[0,1,2,3,4,5].includes(x.color)?x.color:i%6,
+      style:["area","line","step"].includes(x.style)?x.style:"area"};
+  });
+  profileOrder=positions||new Map(items.map((x,i)=>[keyOf(x),i]));
+  config={items,labels:!!c.labels,icon:!!c.icon};records=next;
+  for(let x of items){
+    if(!seed.includes(keyOf(x)))continue;
+    let found=catalogs[sourceOf(x)].get(x.topic),f=found.fields.find(field=>field.path===x.path);
+    if(f)applyValue(records.get(keyOf(x)),f.value,found.at,found.retained);
+  }
+  historyDirty=true;
+  return "";
+}
+// Each profile is stored separately. Keep the original A file format for upgrades.
+function archive(source="A"){
+  let items=[],entries=[],positions=[];
+  config.items.forEach((x,i)=>{
+    if(sourceOf(x)!==source)return;
+    let {source:unused,...item}=x;
+    items.push(item);positions.push(i);
+    entries.push([JSON.stringify([x.topic,x.path]),records.get(keyOf(x))]);
+  });
+  return JSON.stringify({version:1,config:{...config,items},positions,records:entries});
+}
+// Replace one endpoint without disturbing the other sessions, even on errors.
+function loadProfile(source,raw,now){
+  if(!BROKER_IDS.includes(source))return "Unknown broker.";
+  try{
+    const d=raw?JSON.parse(raw):{version:1,config:{labels:true,icon:true,items:[]},records:[]};
+    if(d.version!==1||validate(d.config)||!Array.isArray(d.records))throw Error();
+    let incoming=d.config.items.map(x=>({...x,source}));
+    const next=config.items.filter(x=>sourceOf(x)!==source);
+    // Hold absolute ranks as profiles arrive. Inserting into a partial list
+    // would lose the slots reserved for brokers that have not loaded yet.
+    const ranks=new Map(next.map((x,i)=>[keyOf(x),profileOrder.get(keyOf(x))??i]));
+    const slots=d.positions;
+    incoming.forEach((x,i)=>{
+      const valid=Array.isArray(slots)&&Number.isInteger(slots[i])&&slots[i]>=0&&slots[i]<12;
+      ranks.set(keyOf(x),valid?slots[i]:source==="A"?i:12+i);
+    });
+    next.push(...incoming);
+    next.sort((a,b)=>ranks.get(keyOf(a))-ranks.get(keyOf(b)));
+    const merged={items:next,labels:source==="A"?d.config.labels:config.labels,icon:source==="A"?d.config.icon:config.icon};
+    const err=validate(merged);
+    if(err)return err+" Free up space on the other servers before switching.";
+    const restored=new Map(),valid=new Set(incoming.map(keyOf));
+    for(let [id,r] of d.records) {
+      let [topic,path]=JSON.parse(id),key=keyOf({source,topic,path});
+      if(!valid.has(key)||!Number.isFinite(r.at)||!Array.isArray(r.points)||!Array.isArray(r.events))throw Error();
+      r.points=r.points.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[0]>=now-WEEK).slice(-10081);
+      r.events=r.events.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&p[0]>=now-WEEK).slice(-200);
+      r.session=false;restored.set(key,r);
+    }
+    const dirty=historyDirty;
+    forgetDiscovery(source);
+    for(const old of config.items)if(sourceOf(old)===source)records.delete(keyOf(old));
+    configure(merged,ranks);
+    for(const [key,r] of restored)records.set(key,r);
+    historyDirty=dirty;
+    return "";
+  }catch(_){return "Could not read saved history for broker "+source+".";}
+}
+function restore(raw,now){
+  clearData();return !loadProfile("A",raw,now);
+}
+function disconnected(source="A"){
+  for(const x of config.items)if(sourceOf(x)===source)records.get(keyOf(x)).session=false;
+}
+function jsonPointer(obj,path) {
+  if(!path) return obj;
+  for(let part of path.slice(1).split("/")){
+    let k=part.replace(/~1/g,"/").replace(/~0/g,"~");
+    if(!obj||typeof obj!=="object"||!Object.prototype.hasOwnProperty.call(obj,k))return undefined;
+    obj=obj[k];
+  }
+  return obj;
+}
+function decode(raw){
+  const s=raw.trim();
+  if(!s)return null;
+  try{return JSON.parse(s);}catch(_){return s;}
+}
+function scalar(val) {
+  if(typeof val==="string"){
+    val=tidy(val,180);
+    if(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(val)&&Number.isFinite(+val))return +val;
+    return val||null;
+  }
+  return typeof val==="boolean"||Number.isFinite(val)?val:null;
+}
+function fieldsOf(obj) {
+  let fields=[],budget=512;
+  function walk(v,p,d){
+    if(d>12||p.length>512||budget--<=0||fields.length>=128)return;
+    if(v&&typeof v==="object"){
+      for(let k of Object.keys(v)){
+        if(budget<=0||fields.length>=128)break;
+        walk(v[k],p+"/"+k.replace(/~/g,"~0").replace(/\//g,"~1"),d+1);
+      }
+    } else {
+      let value=scalar(v);
+      if(value!==null) fields.push({path:p,sample:tidy(value,60),value});
+    }
+  }
+  walk(obj,"",0);return fields;
+}
+function ingest(topic,raw,now,retained,discover,source="A"){
+  if(!BROKER_IDS.includes(source))return false;
+  const catalog=catalogs[source];
+  if(!validTopic(topic))return false;
+  let items=config.items.filter(x=>sourceOf(x)===source&&x.topic===topic);
+  if(!discover&&!items.length)return false;
+  let data=decode(raw);
+  if(discover && (discover===true || (discover==="#"?!topic.startsWith("$"):
+    topic===discover.slice(0,-2)||topic.startsWith(discover.slice(0,-1))))){
+    if(catalog.has(topic)||catalog.size<500) {
+      let fields=fieldsOf(data);
+      catalog.set(topic,{topic,fields,at:now,retained:!!retained});
+    } else skippedBySource[source]++;
+  }
+  for(let item of items){
+    let r=records.get(keyOf(item)),rawValue=jsonPointer(data,item.path),v=scalar(rawValue);
+    if(v===null) {
+      r.issue=rawValue&&typeof rawValue==="object"?"Choose a JSON field":rawValue===undefined?"Field missing":"Empty payload";
+      historyDirty=true;continue;
+    }
+    applyValue(r,v,now,retained);
+  }
+  return true;
+}
+function applyValue(r,v,now,retained){
+    let n=typeof v==="boolean"?Number(v):typeof v==="number"?v:null;
+    if(r.value!==v || !r.at) {
+      r.events.push([now,v,!!retained]);
+      if(r.events.length>200) r.events.shift();
+    }
+    r.value=v;r.at=now;r.session=true;r.retained=!!retained;r.issue="";
+    let points=r.points;
+    while(points.length&&points[0][0]<now-WEEK) points.shift();
+    while(r.events.length&&r.events[0][0]<now-WEEK)r.events.shift();
+    // Retained publications have no known measurement time. Do not invent a new point on reconnect.
+    if(n!==null&&!retained){
+      if(points.length&&Math.floor(points[points.length-1][0]/60000)===Math.floor(now/60000))points.pop();
+      points.push([now,n]);
+      if(points.length>10081)points.shift();
+    }
+    historyDirty=true;
+}
+function format(x,v,compact=false) {
+  if(v==null)return "–";
+  let t=typeof v==="number"?(x.precision<0?String(+v.toFixed(3)):v.toFixed(x.precision)):typeof v==="boolean"?(v?"On":"Off"):String(v);
+  if(compact&&Array.from(t).length>14)t=Array.from(t).slice(0,13).join("")+"…";
+  return t+(x.unit?(compact||/^[%°]/.test(x.unit)?"":" ")+x.unit:"");
+}
+function feedState(r,now,net,topic) {
+  if(net.enabled===false)return "Disabled";
+  if(net.denied&&net.denied.includes(topic))return "Denied";
+  if(!net.connected)return "Offline";
+  if(r.issue)return r.issue;
+  if(!r.at)return "Waiting";
+  if(!r.session)return "Cached";
+  if(net.stale && now-r.at>net.stale*60000)return "Stale";
+  return r.retained?"Retained":"Live";
+}
+function barTitle(c,rows) {
+  let shown=c.items.map((x,i)=>({x,r:rows[i]})).filter(a=>a.x.pin);
+  if(!shown.length)return "MQTT";
+  return shown.map(({x,r})=>{
+    let flag=["Disabled","Cached","Offline","Stale","Denied","Field missing","Empty payload","Choose a JSON field"].includes(r.state)?"!":r.state==="Retained"?"~":"";
+    return flag+(c.labels?(x.short||x.label.slice(0,6))+" ":"")+format(x,r.value,true);
+  }).join("  ");
+}
+function summary(now,net){
+  let rows=config.items.map(x=>{
+    let r=records.get(keyOf(x));return {value:r.value,state:feedState(r,now,server(net,sourceOf(x)),x.topic)};
+  });
+  let title=barTitle(config,rows);
+  const all=connections(net),up=all.filter(n=>n.connected).length;
+  if(all.length&&!up&&!config.items.some(x=>x.pin))title="! "+title;
+  return {title,icon:config.icon,state:!all.length?"No active brokers":up===all.length?"Connected":up?"Partially connected":"Offline",
+    info:config.items.map((x,i)=>sourceOf(x)+" · "+x.label+"   "+format(x,rows[i].value)+"  ·  "+rows[i].state).join("\n")};
+}
+function reducePoints(a,bins){
+  if(a.length<=bins*2)return a;
+  let out=[a[0]],step=Math.ceil(a.length/bins);
+  for(let i=0;i<a.length;i+=step){
+    let low=i,high=i;
+    for(let j=i+1;j<Math.min(i+step,a.length);j++){
+      if(a[j][1]<a[low][1])low=j;
+      if(a[j][1]>=a[high][1])high=j;
+    }
+    for(let k of [Math.min(low,high),Math.max(low,high)]) if(out[out.length-1]!==a[k])out.push(a[k]);
+  }
+  if(out[out.length-1]!==a[a.length-1]) out.push(a[a.length-1]);
+  return out;
+}
+function viewJSON(now,net,hours,active){
+  if(![1,6,24,168].includes(hours))hours=6;
+  let cutoff=now-hours*3600000;
+  let rows=config.items.map((x,i)=>{
+    let r=records.get(keyOf(x)),points=r.points.filter(p=>p[0]>=cutoff);
+    let stats=null;
+    if(points.length){
+      let vals=points.map(p=>p[1]);
+      stats={min:Math.min(...vals),max:Math.max(...vals),avg:vals.reduce((a,b)=>a+b,0)/vals.length,count:vals.length};
+    }
+    return {at:r.at,value:r.value,state:feedState(r,now,server(net,sourceOf(x)),x.topic),retained:r.retained,stats,
+      points:reducePoints(points,i===active?440:80),
+      events:i===active?r.events.filter(p=>p[0]>=cutoff).slice(-50).reverse():[]};
+  });
+  const discovery={};
+  for(const source of BROKER_IDS){
+    discovery[source]={catalog:Array.from(catalogs[source].values()).map(x=>({topic:x.topic,count:x.fields.length,retained:x.retained})),skipped:skippedBySource[source]};
+  }
+  return JSON.stringify({config,net,hours,rows,active,now,summary:summary(now,net),discovery});
+}
+function sampleJSON(t,source="A"){
+  let sample=catalogs[source].get(t);
+  return JSON.stringify({source,topic:t,fields:sample?sample.fields.map(f=>({path:f.path,sample:f.sample})):[]});
+}
+</script><script>"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const palette=["#63e2c4","#80c7ff","#ffc072","#c2a3ff","#ff929c","#b5df78"];
+const paths={
+  logo:"M1 13h4l3-9 5 16 3-11 2 4h5",
+  settings:"M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 4v4h4V4Zm5 6v4h4v-4ZM6 16v4h4v-4Z",
+  diag:"M4 19v-4m5 4V9m6 10V4m5 15v-7",
+  layout:"M3 4h7v6H3Zm11 0h7v6h-7ZM3 14h7v6H3Zm11 0h7v6h-7Z",
+  plus:"M12 5v14M5 12h14",back:"m14 5-7 7 7 7",next:"m10 5 7 7-7 7",
+  pin:"M8 3h8l-1 8 4 4H5l4-4ZM12 15v6",up:"m6 15 6-6 6 6",down:"m6 9 6 6 6-6",
+  edit:"m4 16 12-12 4 4L8 20H4ZM13 7l4 4",
+  time:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
+  scan:"M4 9a9 9 0 0 1 16 0M7 12a6 6 0 0 1 10 0M10 15a3 3 0 0 1 4 0M12 18v1",
+  close:"M6 6l12 12M6 18 18 6"
+};
+function icon(k,size=17){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';}
+function btn(id,text,style="",ic=""){return '<button id="'+id+'" class="control '+style+'">'+(ic?icon(ic,16):"")+esc(text)+'</button>';}
+function symbol(name,action,i,title,style=""){return '<button data-act="'+action+'" data-i="'+i+'" class="symbol '+style+'" title="'+esc(title)+'" aria-label="'+esc(title)+'">'+icon(name,15)+'</button>';}
+function field(id,label,value="",type="text",extra=""){return '<label class="field">'+esc(label)+'<input type="'+type+'" id="'+id+'" value="'+esc(value)+'" spellcheck="false" '+extra+'></label>';}
+function check(id,label,on){return '<label class="check"><input type="checkbox" id="'+id+'" '+(on?"checked":"")+'>'+esc(label)+'</label>';}
+function choose(id,label,values,v){return '<label class="field">'+esc(label)+'<select id="'+id+'">'+values.map(([key,name])=>'<option value="'+esc(key)+'" '+(key===v?"selected":"")+'>'+esc(name)+'</option>').join("")+'</select></label>';}
+function pair(l,v){return '<div class="line row"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>';}
+function age(t){let s=Math.max(0,Math.floor((m.now-t)/1000));return !t?"No data":s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":Math.floor(s/86400)+"d ago";}
+function stamp(t,date=false){let d=new Date(t);return date?(d.getMonth()+1)+"/"+d.getDate():String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function badge(state){return '<span class="status '+(state==="Live"?"ok":state==="Retained"?"":"warn")+'">'+esc(state)+'</span>';}
+function ranges(){return '<div class="tabs">'+[1,6,24,168].map(h=>'<button data-hours="'+h+'" class="'+(h===m.hours?"active":"")+'">'+(h===168?"7d":h+"h")+'</button>').join("")+'</div>';}
+function title(t,extra=""){return '<div class="row top"><h2 class="cut" title="'+esc(t)+'">'+esc(t)+'</h2>'+extra+'</div>';}
+function warn(t){return t?'<div class="note">'+esc(t)+'</div>':"";}
+function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toaster);toaster=setTimeout(()=>$("toast").hidden=true,3500);}
+function act(id,fn){if($(id))$(id).onclick=fn;}
+function send(cmd,data={}){if(preview)return demoAction(cmd,data);window.webkit.messageHandlers.mqttmenubar.postMessage({cmd,...data});}
+let m,page="home",preview=false,toaster,idx=-1,editing=-1,swatch=0,hover=null,prior="home",results=[],pendingSample="",filter="#",draftFields=[];
+let browseSource="A",settingsSource="A";
+const endpoint=id=>m.net.servers[id];
+const sourceLabel=id=>id+" · "+endpoint(id).name;
+function picker(id,value,includeDisabled=false){
+  return choose(id,"MQTT server",BROKER_IDS.filter(k=>includeDisabled||endpoint(k).enabled||value===k)
+     .map(k=>[k,sourceLabel(k)+" ("+endpoint(k).host+(endpoint(k).enabled?"":", disabled")+")"]),value);
+}
+const body=$("content"),foot=$("foot");
+$("logo").innerHTML=icon("logo",27);$("gear").innerHTML=icon("settings",19);$("diagnose").innerHTML=icon("diag",18);
+act("gear",()=>go(page==="mqtt"?"home":"mqtt"));act("diagnose",()=>go(page==="diag"?"home":"diag"));
+function closeEditor(){
+  if($("pass"))$("pass").value="";
+  pendingSample="";draftFields=[];hover=null;results=[];if(m)m.discovery={};
+  page="closed";body.innerHTML="";foot.innerHTML="";
+}
+function paint(json,next,notice){
+  m=JSON.parse(json);
+  if(!endpoint(browseSource).enabled)browseSource=BROKER_IDS.find(id=>endpoint(id).enabled)||"A";
+  $("site").textContent="MQTT Menubar";
+  const online=connections(m.net);
+  $("connection").innerHTML=online.map(n=>{
+    const ok=n.connected&&!n.denied.length;
+    const caption=online.length>2?n.source:n.source+" "+n.host;
+    const hint=n.source+" · "+n.name+" · "+n.host+":"+n.port+" · "+n.phase;
+    return '<span class="'+(ok?"ok":"warn")+'" aria-label="'+esc(hint)+'" title="'+esc(hint)+'"><span class="dot"></span>'+esc(caption)+'</span>';
+  }).join(" &nbsp; · &nbsp; ")+(online.length>2?' &nbsp; '+online.filter(n=>n.connected).length+' of '+online.length+' online':'');
+  if(!online.length)$("connection").textContent=BROKER_IDS.some(k=>endpoint(k).host)?"All brokers disabled":"No broker configured";
+  if(page==="mqtt")for(const id of BROKER_IDS)if($("broker"+id))$("broker"+id).innerHTML=brokerTab(id);
+  if(preview)$("mockBar").textContent=(m.config.icon?"∿  ":"")+m.summary.title;
+  if(next)go(next);
+  else if(page==="home")dashboard();
+  else if(page==="detail")detail();
+  else if(page==="browse")listTopics();
+  else if(page==="diag")diagnostics();
+  if(notice)toast(notice);
+}
+function go(to,options={}){
+  if(to==="browse"&&!connections(m.net).length){
+    to="mqtt";options={source:BROKER_IDS.find(id=>endpoint(id).host)||"A"};
+  }
+  if(to==="layout"&&!m.config.items.length)to="home";
+  const old=page,scroll=body.scrollTop;
+  if($("pass"))$("pass").value="";
+  page=to;hover=null;$("toast").hidden=true;body.scrollTop=0;
+  if(old==="browse"&&to!=="browse"&&endpoint(browseSource).enabled)send("scan",{filter:"",source:browseSource});
+  if(to==="home") {
+    idx=-1;foot.innerHTML=btn("layout","Edit dashboard","ghost","layout")+btn("add","Add reading","primary","plus");
+    act("layout",()=>go("layout"));act("add",()=>go("browse"));$("add").disabled=m.config.items.length>=12;
+    dashboard();
+  } else if(to==="detail") {
+    idx=options.index;foot.innerHTML=btn("back","Dashboard","ghost","back")+btn("change","Edit reading","","edit");
+    act("back",()=>go("home"));act("change",()=>go("edit",{index:idx,from:"detail"}));
+    detail();send("graph",{index:idx,hours:m.hours});
+  } else if(to==="layout"){layout();if(old==="layout")body.scrollTop=scroll;}
+  else if(to==="browse")browser();
+  else if(to==="edit")editor(options);
+  else if(to==="mqtt")broker(options.source||settingsSource);
+  else if(to==="diag")diagnostics();
+}
+function dashboard(){
+  let items=m.config.items;
+  let note=Object.values(m.net.servers).map(b=>{
+    const reason=[b.disk,b.issue,b.enabled&&!b.connected?b.phase+(b.retry?" · Retry in "+b.retry+"s":""):""].filter(Boolean).join(" ");
+    return reason?b.source+" · "+reason:"";
+  }).filter(Boolean).join("  /  ");
+  if(!items.length&&!connections(m.net).length){
+    const known=BROKER_IDS.find(id=>endpoint(id).host);
+    body.innerHTML=warn(note)+'<div class="empty"><div class="logo">'+icon("scan",24)+'</div><h2>'+(known?"Enable a broker":"Connect your first broker")+'</h2>'+
+      '<p>Choose up to four readings for your Mac menu bar. Click a reading on the dashboard to see its history.</p>'+
+      btn("setup",known?"MQTT settings":"Set up a broker","primary","settings")+'</div>'+
+      '<div class="panel space"><h3>What you need</h3><p class="space">Enter the hostname or IP address of an MQTT broker you can access. Check its port and whether it requires TLS or a login.</p>'+
+      '<p class="space">MQTT Menubar subscribes to topics and stores readings on this Mac. It never publishes commands.</p></div>';
+    foot.innerHTML=btn("firstQuit","Quit MQTT Menubar","ghost")+btn("firstDiag","Diagnostics","ghost","diag");
+    act("firstQuit",()=>preview?resetDemo():send("quit"));act("firstDiag",()=>go("diag"));
+    act("setup",()=>go("mqtt",{source:known||"A"}));return;
+  }
+  if(!items.length){
+    body.innerHTML=warn(note)+'<div class="empty"><div class="logo">'+icon("scan",24)+'</div><h2>Choose your first topic</h2><p>Browse messages on your MQTT broker or enter an exact topic. Pin up to four readings to the menu bar.</p>'+btn("first","Browse topics","primary","scan")+'<button class="link" id="manual">Enter a topic manually</button></div><div class="panel space">'+connections(m.net).map(s=>pair("Broker "+s.source,s.host+":"+s.port)).join("")+'<button class="link space" id="setup">Change broker settings</button></div>';
+    act("first",()=>go("browse"));act("manual",()=>go("edit",{from:"home"}));act("setup",()=>go("mqtt"));return;
+  }
+  body.innerHTML=title("Overview",ranges())+warn(note)+'<div id="grid">'+items.map((x,i)=>{
+    let r=m.rows[i],c=palette[x.color],s=format({...x,unit:""},r.value);
+    let spark=r.points.length&&typeof r.value!=="string"?chart(r,x,i,true):'<div class="event">'+icon("time",14)+(!r.at?"Awaiting a message":typeof r.value==="string"?"View changes":r.retained?"Retained snapshot":"No points in range")+'</div>';
+    return '<button class="tile '+(x.wide?"wide":"")+'" data-open="'+i+'" title="'+esc(sourceOf(x)+" · "+x.topic+(x.path?" · "+x.path:""))+'" style="--color:'+c+'">'+
+      '<div class="row"><div class="left"><div class="mark"></div><span class="cut tileLabel">'+esc(x.label)+'</span></div>'+(x.pin?'<span class="pin">'+icon("pin",14)+'</span>':"")+'</div>'+
+      '<div class="reading '+(s.length+x.unit.length>10?"long":"")+'">'+esc(s)+(r.value!=null&&x.unit?'<span>'+esc(x.unit)+'</span>':"")+'</div>'+
+      '<div class="spark">'+spark+'</div><div class="row"><small><span class="sourceTag '+sourceOf(x)+'" title="'+esc(sourceLabel(sourceOf(x)))+'">'+sourceOf(x)+'</span>'+age(r.at)+'</small>'+badge(r.state)+'</div></button>';
+  }).join("")+'</div>';
+}
+function yText(v){
+  if(Math.abs(v)>=1e6)return +(v/1e6).toFixed(2)+"M";
+  if(Math.abs(v)>=10000)return +(v/1000).toFixed(2)+"k";
+  return String(+v.toFixed(3));
+}
+function chart(r,x,id,mini){
+  let a=r.points;
+  if(!a.length)return '<div class="plotEmpty">No live samples in this range.<br>Retained values are shown separately.</div>';
+  const w=mini?(x.wide?365:164):370,h=mini?43:188,L=mini?3:52,R=w-5,T=mini?4:9,B=h-(mini?4:26),now=m.now,start=now-m.hours*3600000,c=palette[x.color];
+  let lo=r.stats.min,hi=r.stats.max;
+  if(hi===lo){const delta=Math.max(1,Math.abs(hi)*.02);lo-=delta;hi+=delta;}
+  let px=t=>+(L+(R-L)*(t-start)/(now-start)).toFixed(2),py=v=>+(B-(B-T)*(v-lo)/(hi-lo)).toFixed(2);
+  let out='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><defs><linearGradient id="grad'+id+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".32"/><stop offset="1" stop-color="'+c+'" stop-opacity=".01"/></linearGradient></defs>';
+  if(!mini){
+    for(let j=0;j<=4;j++){
+      let v=lo+(hi-lo)*j/4,yy=py(v),t=start+(now-start)*j/4;
+      out+='<path stroke="#354958" stroke-dasharray="3 4" d="M'+L+' '+yy+'H'+R+'"/><text fill="#9eb7cb" text-anchor="end" x="'+(L-7)+'" y="'+(yy+3)+'" font-size="10">'+yText(v)+'</text><text fill="#9eb7cb" x="'+px(t)+'" y="'+(h-4)+'" text-anchor="'+(j===0?"start":j===4?"end":"middle")+'" font-size="10">'+stamp(t,m.hours===168)+'</text>';
+    }
+  }
+  const stale=endpoint(sourceOf(x)).stale;
+  let gap=stale?Math.max(stale*60000,(now-start)/(mini?28:175)):Infinity;
+  let parts=[];
+  for(let j=0;j<a.length;j++){
+    if(!j||a[j][0]-a[j-1][0]>gap)parts.push([]);
+    parts[parts.length-1].push([px(a[j][0]),py(a[j][1])]);
+  }
+  for(let group of parts){
+    let path=group.map(([xx,yy],i)=>!i?"M"+xx+" "+yy:x.style==="step"?"H"+xx+"V"+yy:"L"+xx+" "+yy).join(" ");
+    if(x.style==="area")out+='<path d="'+path+' V'+B+' H'+group[0][0]+' Z" fill="url(#grad'+id+')"/>';
+    out+='<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="'+(mini?1.65:2.1)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    let end=group[group.length-1];
+    if(group.length===1||group===parts[parts.length-1])out+='<circle cx="'+end[0]+'" cy="'+end[1]+'" r="'+(mini?2.4:3.2)+'" fill="'+c+'"/>';
+  }
+  return out+'</svg>';
+}
+function inspect(ratio){
+  let r=m.rows[idx],x=m.config.items[idx],plot=$("plot");if(!plot||!r.points.length)return;
+  let t=m.now-m.hours*3600000*(1-(370*ratio-52)/313),[at,v]=r.points.reduce((a,b)=>Math.abs(a[0]-t)<Math.abs(b[0]-t)?a:b);
+  let p=plot.clientWidth*(52+313*(1-(m.now-at)/(m.hours*3600000)))/370;
+  if(!$("tip"))plot.insertAdjacentHTML("beforeend",'<div id="hair"></div><div id="tip"></div>');
+  $("hair").style.left=p+"px";
+  $("tip").innerHTML=stamp(at,true)+" · "+stamp(at)+"<br><b>"+esc(format(x,v))+"</b>";
+  $("tip").style.left=Math.max(0,Math.min(plot.clientWidth-$("tip").offsetWidth,p-$("tip").offsetWidth/2))+"px";
+}
+function detail(){
+  let x=m.config.items[idx],r=m.rows[idx];if(!r)return go("home");
+  let graph=typeof r.value!=="string";
+  body.innerHTML=title(x.label,ranges())+'<div class="box"><div class="row"><div class="reading cut" style="color:'+palette[x.color]+'" title="'+esc(format(x,r.value))+'">'+esc(format(x,r.value))+'</div>'+badge(r.state)+'</div>'+
+    '<p class="space">Last received · '+esc(r.at?new Date(r.at).toLocaleString():"Waiting")+'</p>'+
+    (graph?'<div id="plot">'+chart(r,x,idx,false)+'</div>':'<p class="space break">'+esc(r.value)+'</p>')+
+    (r.stats&&graph?'<div class="stats">'+[["Low","min"],["Average","avg"],["High","max"]].map(([k,f])=>'<div><small>'+k+'</small><b class="cut">'+esc(format({...x,unit:"",precision:f==="avg"?Math.max(x.precision,1):x.precision},r.stats[f]))+'</b></div>').join("")+'</div><p class="space">'+r.stats.count+' samples · '+esc(x.unit||"Raw values")+'</p>':"")+'</div>'+
+    '<div class="panel space"><div class="cap">MQTT topic</div>'+pair("Server",sourceLabel(sourceOf(x)))+pair("Host",endpoint(sourceOf(x)).host)+'<p class="break space">'+esc(x.topic)+'</p>'+(x.path?pair("JSON field",x.path):"")+
+    (r.retained?'<p class="hint space">Retained value. The original measurement time is unknown.</p>':"")+'</div>'+
+    '<div class="box space"><h3>Recent changes</h3>'+(r.events.length?r.events.map(([t,v,ret])=>pair(stamp(t,true)+" · "+stamp(t)+(ret?" (retained)":""),format(x,v))).join(""):'<p class="space">No changes recorded in this range.</p>')+'</div>';
+  if($("plot")){
+    $("plot").onmousemove=e=>{let rect=$("plot").getBoundingClientRect();hover=(e.clientX-rect.left)/rect.width;inspect(hover);};
+    $("plot").onmouseleave=()=>{hover=null;if($("tip")){$("tip").remove();$("hair").remove();}};
+    if(hover!==null)inspect(hover);
+  }
+}
+function copyConfig(){return JSON.parse(JSON.stringify(m.config));}
+function persist(config,back="home"){
+  let err=validate(config);
+  if(err)return toast(err);
+  send("layout",{config,back});
+}
+function layout(){
+  let c=m.config,pins=c.items.filter(x=>x.pin).length,y=page==="layout"?body.scrollTop:0;
+  body.innerHTML=title("Edit dashboard",'<span class="tag">'+c.items.length+' / 12 readings</span>')+
+    '<div class="box"><div class="row"><h3>Menu bar</h3><small>'+pins+' of 4 pinned</small></div><div id="menuSample">'+esc((c.icon?"∿  ":"")+barTitle(c,m.rows))+'</div><div class="row">'+check("labels","Short labels",c.labels)+check("icon","Show icon",c.icon)+'</div></div>'+
+    '<p class="space">Pin readings for the menu bar. Use the arrows to change their order in both views. Changes save immediately.</p>'+
+    '<div id="layoutList" class="space">'+c.items.map((x,i)=>'<div class="line row">'+
+    '<button class="left grow" data-act="edit" data-i="'+i+'"><div class="mark" style="width:8px;height:8px;border-radius:3px;flex:none;background:'+palette[x.color]+'"></div><div class="grow" style="text-align:left"><b class="cut" style="text-align:left">'+esc(x.label)+'</b><small class="cut" style="margin-top:4px">'+esc(sourceOf(x)+" · "+x.topic+(x.path?" · "+x.path:""))+'</small></div></button>'+
+    '<div class="actions">'+symbol("pin","pin",i,x.pin?"Unpin from menu bar":"Pin to menu bar",x.pin?"chosen":"")+symbol("up","up",i,"Move up")+symbol("down","down",i,"Move down")+symbol("edit","edit",i,"Edit reading")+'</div></div>').join("")+'</div>';
+  body.scrollTop=y;
+  foot.innerHTML=btn("done","Done","ghost","back")+btn("add","Add reading","primary","plus");
+  act("done",()=>go("home"));act("add",()=>go("browse"));
+  $("add").disabled=c.items.length>=12;
+  for(let k of ["labels","icon"])$(k).onchange=()=>persist({...c,[k]:$(k).checked},"layout");
+  for(let b of body.querySelectorAll("[data-act]")) {
+    let i=+b.dataset.i,a=b.dataset.act;
+    b.disabled=a==="up"&&i===0||a==="down"&&i===c.items.length-1;
+    b.onclick=()=>{
+      if(a==="edit")return go("edit",{index:i,from:"layout"});
+      let d=copyConfig();
+      if(a==="pin")d.items[i].pin=!d.items[i].pin;
+      else {let j=i+(a==="up"?-1:1);[d.items[i],d.items[j]]=[d.items[j],d.items[i]];}
+      persist(d,"layout");
+    };
+  }
+}
+function browser(){
+  const unused=BROKER_IDS.find(id=>!endpoint(id).host)||BROKER_IDS.find(id=>!endpoint(id).enabled);
+  body.innerHTML=title("Browse topics",'<button class="link" id="manual">Enter manually</button>')+
+    '<div class="box">'+picker("browseSource",browseSource)+
+    (unused?'<button class="link space" id="moreServers">Set up another server</button>':"")+
+    '<div class="row space"><div class="grow"><input id="filter" aria-label="Topic filter" placeholder="site/#" value="'+esc(filter)+'" spellcheck="false"></div>'+btn("scan","Scan","primary","scan")+'</div>'+
+    '<p class="space">Scan for 60 seconds. Use # for ordinary topics, a prefix like home/# or $SYS/# for broker statistics.</p><div class="space" id="count"></div></div>'+
+    '<div class="space"><input type="search" id="query" placeholder="Search received topic names" aria-label="Search topics"></div><div id="results" class="space"></div>';
+  foot.innerHTML=btn("back","Dashboard","ghost","back")+btn("custom","Add manually","","plus");
+  act("back",()=>go("home"));act("manual",()=>go("edit",{from:"browse"}));act("custom",()=>go("edit",{from:"browse"}));
+  act("moreServers",()=>go("mqtt",{source:unused}));
+  $("browseSource").onchange=()=>{
+    let old=browseSource;
+    browseSource=$("browseSource").value;pendingSample="";filter="#";
+    send("scan",{filter:"",source:old});browser();
+  };
+  act("scan",()=>{
+    if(endpoint(browseSource).scan)return send("scan",{filter:"",source:browseSource});
+    filter=$("filter").value;
+    if(!/^(?:[^+#\x00-\x1f]*\/)?#$/.test(filter))return toast("Use # or a prefix ending in /#.");
+    send("scan",{filter,source:browseSource});
+  });
+  $("query").oninput=listTopics;
+  listTopics();
+}
+function listTopics(){
+  let n=endpoint(browseSource),data=m.discovery[browseSource],q=$("query").value.toLowerCase();
+  results=data.catalog.filter(x=>x.topic.toLowerCase().includes(q)).sort((a,b)=>a.topic.localeCompare(b.topic));
+  $("filter").disabled=!!n.scan;
+  $("scan").textContent=n.scan?"Stop · "+n.remaining+"s":"Start scan";
+  $("count").innerHTML=warn(n.scan&&n.denied.includes(n.scan)?"Filter denied. Try a narrower prefix or enter an exact topic.":!n.connected?n.phase:"")+
+    '<small>'+data.catalog.length+' topics found'+(data.skipped?" · Limit reached. Try a narrower filter.":n.scan?" · Listening":"")+'</small>';
+  let markup=results.map((x,i)=>'<button class="entry row" data-topic="'+i+'"><div class="grow"><div class="break">'+esc(x.topic)+'</div><small>'+(!x.count?"No readable sample":x.count===1?"1 reading":x.count+" readings")+(x.retained?" · Retained":"")+'</small></div>'+icon("next",14)+'</button>').join("");
+  if(!markup)markup='<p class="box">'+(data.catalog.length?"No matching topics.":n.scan?"Waiting for retained messages or new publications. Quiet topics can be added manually.":"Start a scan to discover available readings. You can also enter an exact topic at any time.")+'</p>';
+  if($("results")._last!==markup){$("results").innerHTML=markup;$("results")._last=markup;}
+}
+function showSample(json) {
+  let found=JSON.parse(json);
+  if(page!=="browse"||found.source!==browseSource||found.topic!==pendingSample)return;
+  go("edit",{from:"browse",topic:found.topic,fields:found.fields});
+}
+function editor(options){
+  editing=Number.isInteger(options.index)?options.index:-1;
+  prior=options.from||"layout";
+  draftFields=options.fields||[];
+  let c=m.config,x=c.items[editing]||{source:browseSource,topic:options.topic||"",path:draftFields.length?draftFields[0].path:"",
+    label:"",short:"",unit:"",pin:c.items.filter(i=>i.pin).length<4,wide:false,color:c.items.length%6,precision:-1,style:"area"};
+  swatch=x.color;
+  let fields=draftFields.map((f,i)=>[i,(f.path||"Whole message")+"  ·  "+f.sample]);
+  body.innerHTML=title(editing<0?"Add reading":"Edit reading",'<span class="tag">'+(editing<0?"New":"#"+(editing+1))+'</span>')+
+    '<div class="box">'+picker("readingSource",sourceOf(x))+'<div class="space"></div>'+field("topic","Exact MQTT topic",x.topic,"text",'maxlength="512" placeholder="site/room/temperature"')+
+    (fields.length?'<div class="space">'+choose("found","Received fields",fields,0)+'</div>':"")+
+    '<div class="space">'+field("path","JSON path (blank for a single value)",x.path,"text",'maxlength="512" placeholder="/sensor/temperature"')+'</div>'+
+    '<p class="space" id="sample"></p></div>'+
+    '<div class="box"><div class="row">'+field("label","Display name",x.label,"text",'maxlength="32"')+
+    '<div style="width:100px">'+field("unit","Unit",x.unit,"text",'maxlength="10" placeholder="°F, W, %"')+'</div></div>'+
+    '<div class="row space">'+field("short","Menu label",x.short,"text",'maxlength="8" placeholder="Optional"')+
+    choose("precision","Decimal places",[[-1,"Auto"],...[0,1,2,3,4,5,6].map(k=>[k,k])],x.precision)+'</div>'+
+    '<div class="row space">'+check("pin","Pin to menu bar",x.pin)+check("wide","Full-width card",x.wide)+'</div>'+
+    '<div class="row space"><div class="grow">'+choose("style","Chart",[["area","Area"],["line","Line"],["step","Step"]],x.style)+'</div><div><small>Color</small><div id="colors">'+palette.map((p,i)=>'<button class="swatch '+(i===swatch?"on":"")+'" style="background:'+p+'" aria-label="Color '+(i+1)+'" data-color="'+i+'"></button>').join("")+'</div></div></div></div>'+
+    (editing>=0?'<button class="red space" id="remove">Remove reading…</button><div id="confirm" class="note space" hidden>Remove this reading and its local history? The broker will be unchanged.<div class="row space">'+btn("keep","Keep")+btn("delete","Remove","red")+'</div></div>':"");
+  function hint(){
+    $("label").placeholder=autoName($("topic").value,$("path").value);
+    const same=$("readingSource").value===sourceOf(x)&&$("topic").value===x.topic;
+    if($("found"))$("found").disabled=!same;
+    let f=same&&draftFields.find(f=>f.path===$("path").value&&x.topic===$("topic").value);
+    $("sample").textContent=f?"Sample · "+f.sample:"Nested example /sensors/0/temp. Plain numbers, text and switches need no path.";
+  }
+  if($("found"))$("found").onchange=()=>{$("path").value=draftFields[+$("found").value].path;hint();};
+  $("readingSource").onchange=$("topic").oninput=$("path").oninput=hint;hint();
+  for(let b of body.querySelectorAll(".swatch"))b.onclick=()=>{swatch=+b.dataset.color;for(let a of body.querySelectorAll(".swatch"))a.classList.toggle("on",a===b);};
+  foot.innerHTML=btn("cancel","Cancel","ghost")+btn("save",editing<0?"Add reading":"Save reading","primary");
+  act("cancel",()=>go(prior,{index:editing}));
+  act("save",()=>{
+    let next=copyConfig(),item={source:$("readingSource").value,color:swatch,precision:+$("precision").value,pin:$("pin").checked,wide:$("wide").checked};
+    for(let k of ["topic","path","label","short","unit","style"])item[k]=$(k).value;
+    if(editing>=0)next.items[editing]=item;else next.items.push(item);
+    if(editing>=0&&keyOf(item)!==keyOf(c.items[editing])&&!$("save").dataset.confirm){
+      $("save").dataset.confirm="yes";$("save").textContent="Replace reading";
+      return toast("A new server, topic or field starts a new history. Click Replace reading to continue.");
+    }
+    persist(next,prior==="layout"?"layout":"home");
+  });
+  act("remove",()=>{$("confirm").hidden=false;$("remove").hidden=true;$("confirm").scrollIntoView({block:"nearest"});});
+  act("keep",()=>{$("confirm").hidden=true;$("remove").hidden=false;});
+  act("delete",()=>{let next=copyConfig();next.items.splice(editing,1);persist(next,"layout");});
+}
+function brokerTab(id){
+  const n=endpoint(id);
+  const state=!n.host?"Empty":!n.enabled?"Disabled":!n.connected?"Offline":n.denied.length?"Limited":"Online";
+  const tone=state==="Online"?"ok":(state==="Empty"||state==="Disabled")?"":"warn";
+  return 'Broker '+id+'<small class="'+tone+'">'+state+'</small>';
+}
+function broker(id){
+  settingsSource=id;
+  let n=endpoint(id);
+  body.scrollTop=0;
+  body.innerHTML=title("MQTT settings",'<small>MQTT 3.1.1</small>')+
+    '<div class="tabs serverTabs">'+BROKER_IDS.map(k=>'<button id="broker'+k+'" aria-pressed="'+(id===k)+'" class="'+(id===k?"active":"")+'">'+brokerTab(k)+'</button>').join("")+'</div>'+
+    '<div class="box space">'+check("enabled","Enable Broker "+id,n.enabled||!n.host)+'<div class="space"></div>'+field("nickname","Broker "+id+" name",n.name,"text",'maxlength="40"')+
+    '<div class="row space">'+field("host","Broker host",n.host,"text",'placeholder="IP address or hostname" autocapitalize="off"')+'<div style="width:85px">'+field("port","Port",n.port,"number",'min="1" max="65535"')+'</div></div>'+
+    '<div class="space">'+check("tls","Use TLS",n.tls)+'</div><p id="transport" class="space"></p>'+
+    '<div class="space">'+field("user","Username (optional)",n.user,"text",'autocomplete="off"')+'</div>'+
+    '<div class="space">'+field("pass","Password","","password",'autocomplete="new-password" placeholder="'+(preview?"Disabled in preview":n.hasPassword?"Leave blank to keep":"Optional")+'"')+'</div>'+
+    '<div class="space" '+(n.hasPassword?"":"hidden")+'>'+check("forget","Forget saved password",false)+'</div>'+
+    '<p class="space">'+(preview?"Changes affect this preview only.":n.hasPassword?"Reenter the password when changing the host, port, TLS or username.":"Passwords are stored in macOS Keychain.")+'</p>'+
+    '<div class="space">'+field("stale","Mark stale after this many minutes (0 disables)",n.stale,"number",'min="0" max="1440"')+'</div></div>'+
+    '<p class="space">Save each server separately. Changing host, port, TLS or username opens a separate history for this server.</p>';
+  foot.innerHTML=btn("cancel","Cancel","ghost")+btn("save",preview?"Preview settings":"Save & connect","primary");
+  $("pass").disabled=preview;
+  for(const k of BROKER_IDS)act("broker"+k,()=>{
+    if(k===id)return;
+    if($("save").dataset.dirty && !$("save").dataset.discard){
+      $("save").dataset.discard="yes";return toast("Save first or click the other server again to discard edits.");
+    }
+    $("toast").hidden=true;$("pass").value="";broker(k);
+  });
+  for(const input of body.querySelectorAll("input"))input.addEventListener("input",()=>{
+    $("save").dataset.dirty="yes";delete $("save").dataset.discard;
+  });
+  if($("enabled")&&!preview){
+    const caption=()=>$("save").textContent=$("enabled").checked?"Save & connect":"Save as disabled";
+    $("enabled").onchange=caption;caption();
+  }
+  const note=()=>$("transport").textContent=$("tls").checked?"Use a broker certificate trusted by this Mac.":"Plain TCP sends readings and credentials in clear text.";
+  $("tls").onchange=()=>{if($("port").value===($("tls").checked?"1883":"8883"))$("port").value=$("tls").checked?"8883":"1883";note();};note();
+  $("forget").onchange=()=>{if($("forget").checked)$("pass").value="";};
+  $("pass").oninput=()=>{$("forget").checked=false;};
+  act("cancel",()=>go("home"));act("save",()=>{
+    let b={source:id,enabled:$("enabled").checked,host:$("host").value.trim(),port:Number($("port").value),user:$("user").value,pass:$("pass").value,
+      tls:$("tls").checked,name:$("nickname").value.trim()||("Broker "+id),clear:$("forget").checked,stale:Number($("stale").value)};
+    if(!b.host&&!b.enabled&&!n.host)return go("home");
+    if(!b.host||/[\s/?#@]/.test(b.host)||!Number.isInteger(b.port)||b.port<1||b.port>65535)return toast("Enter a host and port from 1 to 65535.");
+    if(!Number.isInteger(b.stale)||b.stale<0||b.stale>1440)return toast("Choose a stale interval from 0 to 1440 minutes.");
+    if(b.pass&&!b.user)return toast("Enter a username for this password.");
+    if(b.enabled)browseSource=id;
+    send("mqtt",b);
+  });
+}
+function diagnostics(){
+  body.innerHTML=title("Diagnostics",btn("retry","Reconnect all"))+BROKER_IDS.map(id=>{
+    const n=endpoint(id);
+    return '<div class="box"><div class="row"><h3 class="cut">'+esc(sourceLabel(id))+'</h3>'+btn("retry"+id,n.enabled?"Reconnect":"Set up","ghost")+'</div>'+
+      warn(n.disk)+warn(n.issue)+pair("Broker",n.host?n.host+":"+n.port+(n.tls?" · TLS":" · TCP"):"Not configured")+
+      pair("Status",n.enabled?n.phase:"Disabled")+
+      (n.enabled?pair("Messages",n.accepted+" received · "+n.rejected+" skipped")+
+      pair("Exact topics",new Set(m.config.items.filter(x=>sourceOf(x)===id).map(x=>x.topic)).size)+pair("Discovery",n.scan||"Off")+
+      pair("Denied filters",n.denied.join(", ")||"None"):"")+'</div>';
+  }).join("")+
+    '<div class="box"><div class="cap">Last received</div>'+m.config.items.map((x,i)=>pair(sourceOf(x)+" · "+x.label,age(m.rows[i].at)+" · "+m.rows[i].state)).join("")+
+    '<p class="space">! marks a disabled, missing, stale or disconnected reading. ~ marks a retained message with unknown original time.</p></div>'+
+    '<p class="space">MQTT Menubar 1.2.0 · Seven days of local history</p>';
+  foot.innerHTML=btn("back","Dashboard","ghost","back")+btn("quit",preview?"About preview":"Quit MQTT Menubar","ghost");
+  for(const id of BROKER_IDS)act("retry"+id,()=>endpoint(id).enabled?send("restart",{source:id}):go("mqtt",{source:id}));
+  act("back",()=>go("home"));act("retry",()=>send("restart"));act("quit",()=>preview?toast("This offline preview uses simulated readings."):send("quit"));
+}
+body.addEventListener("click",e=>{
+  let b=e.target.closest("button");if(!b)return;
+  if(b.dataset.open!=null)go("detail",{index:+b.dataset.open});
+  if(b.dataset.hours)send("graph",{index:page==="detail"?idx:-1,hours:+b.dataset.hours});
+  if(b.dataset.topic!=null&&results[+b.dataset.topic]){
+    pendingSample=results[+b.dataset.topic].topic;send("sample",{source:browseSource,topic:pendingSample});
+  }
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&page!=="home")go("home");});
+</script><script>preview=true;
+document.body.classList.add("preview");$("mock").hidden=$("demoFooter").hidden=false;
+
+let demoNow=new Date(2026,11,14,16,0).getTime(),demoHours=6,demoIndex=-1,demoNet;
+const demoTopics=["home/weather/outside","home/power/battery","home/network/wan","home/solar/output","home/weather/wind","home/garage/door","home/power/load","home/rack/sensors","$SYS/broker/clients/connected"];
+function demoPayload(i,j){
+  let t=new Date(demoNow-j*60000),h=t.getHours()+t.getMinutes()/60,d=Math.sin((h-8)*Math.PI/12),r=Math.sin(j*.17)+Math.sin(j*.076),wave=Math.sin(j*.021);
+  return [
+    {temperature_f:+(62+d*13+1.4*wave+.32*r).toFixed(1),humidity_pct:+(45-d*20-1.3*wave+r).toFixed(1)},
+    (13.03+d*.57+wave*.08+.013*r).toFixed(2),
+    {latency_ms:Math.round(14+2.5*r+12*Math.pow(Math.max(0,Math.sin(j*.14)),18)),online:true},
+    Math.round(2900*Math.max(0,Math.sin((h-6.7)*Math.PI/10.5))*(.96+.02*r-.27*Math.pow(Math.max(0,Math.sin(j*.04)),6))),
+    {speed_mph:+(6+1.4*wave+2*r).toFixed(1),gust_mph:+(13+1.6*wave+4*r).toFixed(1)},
+    j%175>150?"Open":"Closed",Math.round(320+60*r),{rack:{temp_c:27.4+wave,fans:[1200,1240]}},17
+  ][i];
+}
+function demoValue(i,j,source){
+  let value=demoPayload(i,j);
+  if(i===1)return (Number(value)+BROKER_IDS.indexOf(source)*0.28).toFixed(2);
+  return value;
+}
+function available(source){
+  return {A:[0,1,2,4,5,7,8],B:[1,3,6,8],C:[1,4,5,8],D:[1,2,7,8]}[source];
+}
+function demoSeed(){
+  for(const id of BROKER_IDS)for(const i of available(id)){
+    if(!topics(id).includes(demoTopics[i]))continue;
+    for(let j=10080;j>=0;j-=5)ingest(demoTopics[i],JSON.stringify(demoValue(i,j,id)),demoNow-j*60000,false,false,id);
+  }
+}
+function demoPaint(next){paint(viewJSON(demoNow,demoNet,demoHours,demoIndex),next,"");}
+const timers={};
+function resetDemo(){
+  Object.values(timers).forEach(clearInterval);clearData();demoHours=6;demoIndex=-1;
+  settingsSource=browseSource="A";filter="#";
+  const broker=(source,name,host)=>({source,name,host,port:1883,tls:false,user:"",enabled:true,stale:15,connected:true,phase:"Preview",accepted:source==="A"?12102:8068,rejected:0,scan:"",denied:[],remaining:0});
+  demoNet={servers:{A:broker("A","Home","home.example"),B:broker("B","Power","power.example"),
+    C:broker("C","Weather","weather.example"),D:broker("D","Network","network.example")}};
+  let template=[
+    [0,"/temperature_f","Outside","Air","°F",1,0,"A"],[1,"","Battery","Bat","V",2,1,"B"],
+    [4,"/gust_mph","Wind gust","Gust","mph",1,2,"C"],[2,"/latency_ms","WAN latency","Net","ms",0,3,"D"],
+    [3,"","Solar output","PV","W",0,4,"B"],[6,"","Power draw","Load","W",0,5,"B"]];
+  configure({items:template.map(([i,path,label,short,unit,precision,color,source],j)=>({source,topic:demoTopics[i],path,label,short,unit,precision,color,pin:j<4,wide:false,style:"area"})),labels:true,icon:true});
+  demoSeed();demoPaint("home");
+}
+function demoAction(cmd,d){
+  const id=d.source,n=demoNet.servers[id];
+  if(cmd==="scan"){
+    clearInterval(timers[id]);
+    n.scan=d.filter;n.remaining=d.filter?60:0;
+    if(d.filter){
+      timers[id]=setInterval(()=>{
+        n.remaining--;
+        if(!n.remaining){n.scan="";clearInterval(timers[id]);}
+        demoPaint();
+      },1000);
+      forgetDiscovery(id);
+      for(const i of available(id))ingest(demoTopics[i],JSON.stringify(demoValue(i,0,id)),demoNow,false,d.filter,id);
+    }
+    demoPaint();
+  }
+  if(cmd==="sample")showSample(sampleJSON(d.topic,id));
+  if(cmd==="graph"){demoHours=d.hours;demoIndex=d.index;demoPaint();}
+  if(cmd==="layout"){
+    let err=configure(d.config);if(err)return toast(err);
+    for(const r of records.values()){r.events=[];r.points=[];r.at=0;}
+    demoSeed();demoIndex=-1;demoPaint(d.back);
+  }
+  if(cmd==="mqtt"){
+    Object.assign(n,d,{connected:d.enabled,phase:d.enabled?"Preview":"Disabled"});
+    demoPaint("home");toast("Preview only. No connection was made.");
+  }
+  if(cmd==="restart")toast("The installed app connects to MQTT.");
+}
+$("resetDemo").onclick=resetDemo;
+resetDemo();
+</script>
+</body></html>

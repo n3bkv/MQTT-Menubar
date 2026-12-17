@@ -1,0 +1,16 @@
+.DS_Store
+._*
+*.app/
+*.dSYM/
+*.o
+*.zip
+build/
+DerivedData/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.key
+*.pem
+*.p12
+readings-*.json
